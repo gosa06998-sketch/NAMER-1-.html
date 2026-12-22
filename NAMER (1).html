@@ -1015,6 +1015,27 @@ function buildLevel(){
       solid(X,0,Z,CELL*.86,h,CELL*.86);
     }}
   levelGroup.add(bMesh(bw,MAT.wall,true),bMesh(bt,MAT.trim,true),bMesh(bc,MAT.conc,true),bMesh(bk,MAT.crate,true),bMesh(bn,MAT.conc,true));
+  // Small architectural accents: sandstone corner pillars and metal crate bands.
+  const bd=bucket();
+  for(const [c,r,w] of WALLRUNS){
+    const h=4.4+((c*7+r*11)%3)*.7;
+    const X=wx(c)+(w-1)*CELL/2, Z=wz(r);
+    if(w>=3){
+      addBox(bd,.12,Math.min(2.4,h*.58),.14,wx(c)-CELL*.42,0.12,Z+.72,.2);
+      addBox(bd,.12,Math.min(2.4,h*.58),.14,wx(c+w-1)+CELL*.42,0.12,Z+.72,.2);
+    }
+  }
+  for(const [c,r,t] of PROPS){
+    if(t!==T.CRATE&&t!==T.STACK) continue;
+    const X=wx(c),Z=wz(r),H=t===T.STACK?2.5:1.25;
+    addBox(bd,CELL*.88,.045,.055,X,H*.55,Z+CELL*.435,.4);
+    addBox(bd,.055,.045,CELL*.88,X+CELL*.435,H*.55,Z,.4);
+    for(const sx of [-.34,.34]) for(const sz of [-.34,.34]){
+      const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.018,8),MAT.metal);
+      bolt.rotation.x=Math.PI/2;bolt.position.set(X+sx,Z+H*.55, Z+sz); // positioned below after batching is avoided
+    }
+  }
+  levelGroup.add(bMesh(bd,MAT.trim,true));
   // barrels
   const bb=bucket();
   [[13.5,10.5],[27.5,13.5],[22.5,29.5],[10.5,22.5],[33.5,17.5]].forEach(([c,r])=>{
@@ -1177,10 +1198,57 @@ function mkGun(w,forView){
     else { const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.16,.075),acc); m.position.y=-.07; mag.add(m); }
     g.userData.mag=mag;
   }
+  // Fine mechanical details: sights, pins, receiver seams and grip panels.
+  if(w.fam!=='knife'){
+    const pinMat=new THREE.MeshStandardMaterial({color:0x11161b,roughness:.38,metalness:.8});
+    const edgeMat=new THREE.MeshStandardMaterial({color:0x69717a,roughness:.35,metalness:.85});
+    if(w.fam==='pistol'){
+      box(.012,.012,.018,-.027,.048,-L*.72,pinMat);
+      box(.012,.012,.018,.027,.048,-L*.72,pinMat);
+      box(.055,.012,.035,0,.052,-L*.12,edgeMat);
+      for(let i=0;i<3;i++) box(.054,.008,.012,0,-.17-i*.026,.006,dark);
+    } else {
+      // top rail and raised front/rear sights
+      box(.034,.018,Math.max(.16,L*.42),0,.072,-L*.34,dark);
+      box(.028,.035,.035,0,.105,-L*.83,edgeMat);
+      box(.034,.025,.04,0,.095,-L*.06,edgeMat);
+      // receiver pins and side panels
+      for(const side of [-1,1]){
+        for(const z of [-L*.12,-L*.34]){
+          const pin=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.008,10),pinMat);
+          pin.rotation.z=Math.PI/2;pin.position.set(side*.038,.018,z);g.add(pin);
+        }
+        box(.009,.052,L*.2,side*.039,-.005,-L*.28,edgeMat);
+      }
+      if(w.fam==='rifle'||w.fam==='lmg'){
+        for(let i=0;i<5;i++) box(.067,.009,.012,0,.031,-L*.48-i*.025,dark);
+      }
+      if(w.fam==='sniper'){
+        box(.09,.012,.06,0,.025,-L*.2,edgeMat);
+      }
+    }
+  }
   if(forView){
-    const hand=(x,y,z,rx)=>{const h=new THREE.Mesh(new THREE.BoxGeometry(.075,.09,.13),MAT.glove);h.position.set(x,y,z);h.rotation.x=rx||0;g.add(h);
-      const arm=new THREE.Mesh(new THREE.BoxGeometry(.085,.085,.24),new THREE.MeshStandardMaterial({color:0x2f3a46,roughness:.9}));
-      arm.position.set(x*1.25,y-.06,z+.19);arm.rotation.x=-.25;g.add(arm);return h};
+    const hand=(x,y,z,rx)=>{
+      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.052,.064,.25,10),new THREE.MeshStandardMaterial({color:0x303b47,roughness:.92}));
+      sleeve.rotation.x=Math.PI/2-.25;sleeve.position.set(x*1.25,y-.055,z+.205);g.add(sleeve);
+      const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.058,.058,.045,10),new THREE.MeshStandardMaterial({color:0x171d24,roughness:.8}));
+      cuff.rotation.x=Math.PI/2-.25;cuff.position.set(x*1.25,y-.055,z+.095);g.add(cuff);
+      const palm=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),MAT.glove);
+      palm.scale.set(.061,.047,.085);palm.position.set(x,y,z);palm.rotation.x=rx||0;g.add(palm);
+      for(let i=0;i<4;i++){
+        const fx=x-.039+i*.026;
+        const finger=new THREE.Mesh(new THREE.BoxGeometry(.021,.026,.072-(i===0||i===3?.012:0)),MAT.glove);
+        finger.position.set(fx,y-.012,z-.074);finger.rotation.x=(rx||0)-.08;g.add(finger);
+        const tip=new THREE.Mesh(new THREE.SphereGeometry(.012,8,7),MAT.glove);
+        tip.position.set(fx,y-.012,z-.11);g.add(tip);
+      }
+      const thumb=new THREE.Mesh(new THREE.BoxGeometry(.031,.032,.073),MAT.glove);
+      thumb.position.set(x+(x<0?.064:-.064),y-.005,z-.005);thumb.rotation.y=x<0?-.48:.48;thumb.rotation.x=-.22;g.add(thumb);
+      const knuckle=new THREE.Mesh(new THREE.BoxGeometry(.092,.012,.018),new THREE.MeshStandardMaterial({color:0x252d35,roughness:.85}));
+      knuckle.position.set(x,y+.039,z-.025);g.add(knuckle);
+      return palm;
+    };
     if(w.fam==='knife'){hand(0,-.17,.02,-.2);} else if(w.fam==='pistol'){hand(0,-.17,.02,-.2);hand(-.05,-.15,-.06,-.2);}
     else {hand(0,-.14,-.01,-.2);hand(-.02,-.075,-L*.58,0);}
   }
