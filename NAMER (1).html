@@ -1030,12 +1030,8 @@ function buildLevel(){
     const X=wx(c),Z=wz(r),H=t===T.STACK?2.5:1.25;
     addBox(bd,CELL*.88,.045,.055,X,H*.55,Z+CELL*.435,.4);
     addBox(bd,.055,.045,CELL*.88,X+CELL*.435,H*.55,Z,.4);
-    for(const sx of [-.34,.34]) for(const sz of [-.34,.34]){
-      const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.018,8),MAT.metal);
-      bolt.rotation.x=Math.PI/2;bolt.position.set(X+sx,Z+H*.55, Z+sz); // positioned below after batching is avoided
-    }
   }
-  levelGroup.add(bMesh(bd,MAT.trim,true));
+  levelGroup.add(bMesh(bd,MAT.metal,true));
   // barrels
   const bb=bucket();
   [[13.5,10.5],[27.5,13.5],[22.5,29.5],[10.5,22.5],[33.5,17.5]].forEach(([c,r])=>{
