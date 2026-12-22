@@ -1015,6 +1015,30 @@ function buildLevel(){
       solid(X,0,Z,CELL*.86,h,CELL*.86);
     }}
   levelGroup.add(bMesh(bw,MAT.wall,true),bMesh(bt,MAT.trim,true),bMesh(bc,MAT.conc,true),bMesh(bk,MAT.crate,true),bMesh(bn,MAT.conc,true));
+  // Large sandstone gate frames around the existing passage tiles.
+  const gates=bucket();
+  for(const [c,r] of DOORS){
+    const X=wx(c), Z=wz(r);
+    const stone=0;
+    // Two broad side piers and a heavy lintel make passages read as real map architecture.
+    addBox(gates,.34,2.55,2.12,X-.82,0,Z,.28);
+    addBox(gates,.34,2.55,2.12,X+.82,0,Z,.28);
+    addBox(gates,2.02,.42,2.12,X,2.38,Z,.28);
+    addBox(gates,2.12,.10,2.18,X,2.82,Z,.3);
+    addBox(gates,.42,.18,2.2,X-.82,2.55,Z,.3);
+    addBox(gates,.42,.18,2.2,X+.82,2.55,Z,.3);
+  }
+  // Stronger visual landmarks at both bomb sites: tall sandstone corner pylons.
+  for(const key of ['A','B']){
+    const site=SITES[key];
+    for(const [dx,dz] of [[-3.1,-2.5],[3.1,-2.5],[-3.1,2.5],[3.1,2.5]]){
+      const X=wx(site.cx)+dx, Z=wz(site.cy)+dz;
+      addBox(gates,.48,3.15,.48,X,0,Z,.22);
+      addBox(gates,.68,.22,.68,X,3.05,Z,.25);
+      addBox(gates,.56,.12,.56,X,2.55,Z,.25);
+    }
+  }
+  levelGroup.add(bMesh(gates,MAT.wall,true));
   // Small architectural accents: sandstone corner pillars and metal crate bands.
   const bd=bucket();
   for(const [c,r,w] of WALLRUNS){
